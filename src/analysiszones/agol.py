@@ -2,8 +2,26 @@ import os
 from pathlib import Path
 
 import geopandas as gpd
-from arcgis.features import FeatureLayerCollection, GeoAccessor
+import pandas as pd
+from arcgis.features import FeatureLayer, FeatureLayerCollection, GeoAccessor
 from arcgis.gis import GIS
+
+# Fields that are managed by Esri (OID/GlobalID/Shape/editor-tracking) and must
+# never be added or removed by schema sync, regardless of what's in the data.
+_SYSTEM_FIELDS = {
+    "objectid",
+    "globalid",
+    "shape",
+    "shape_length",
+    "shape_area",
+    "shape__length",
+    "shape__area",
+    "created_user",
+    "created_date",
+    "last_edited_user",
+    "last_edited_date",
+}
+_SYSTEM_FIELD_TYPES = {"esriFieldTypeOID", "esriFieldTypeGlobalID", "esriFieldTypeGeometry"}
 
 RELEASES_URL = "https://github.com/WFRCAnalytics/TDM-GEO-AnalysisZones/releases"
 
@@ -49,6 +67,80 @@ def _to_sedf(gdf: gpd.GeoDataFrame):
     return GeoAccessor.from_geodataframe(gdf)
 
 
+def _esri_field_def(name: str, series: pd.Series) -> dict:
+    """Infer an Esri field definition for a new field from its pandas dtype."""
+    dtype = series.dtype
+    if pd.api.types.is_bool_dtype(dtype):
+        esri_type = "esriFieldTypeSmallInteger"
+    elif pd.api.types.is_datetime64_any_dtype(dtype):
+        esri_type = "esriFieldTypeDate"
+    elif pd.api.types.is_integer_dtype(dtype):
+        max_abs = series.abs().max()
+        esri_type = (
+            "esriFieldTypeInteger"
+            if pd.isna(max_abs) or max_abs < 2**31
+            else "esriFieldTypeBigInteger"
+        )
+    elif pd.api.types.is_float_dtype(dtype):
+        esri_type = "esriFieldTypeDouble"
+    else:
+        esri_type = "esriFieldTypeString"
+
+    field = {
+        "name": name,
+        "type": esri_type,
+        "alias": name,
+        "nullable": True,
+        "editable": True,
+    }
+    if esri_type == "esriFieldTypeString":
+        max_len = series.dropna().astype(str).map(len).max()
+        field["length"] = max(255, int(max_len) if pd.notna(max_len) else 0)
+    return field
+
+
+def _sync_schema(layer: FeatureLayer, gdf: gpd.GeoDataFrame) -> None:
+    """Add/remove fields on the hosted layer so its schema matches gdf's columns.
+
+    System fields (OID, GlobalID, Shape*, editor tracking) are never touched.
+    """
+    existing_fields = {f["name"]: f for f in layer.properties.fields}
+    existing_user_fields = {
+        name
+        for name, f in existing_fields.items()
+        if name.lower() not in _SYSTEM_FIELDS and f["type"] not in _SYSTEM_FIELD_TYPES
+    }
+    existing_lower = {name.lower(): name for name in existing_user_fields}
+
+    gdf_columns = [c for c in gdf.columns if c != gdf.geometry.name]
+    gdf_lower = {c.lower() for c in gdf_columns}
+
+    to_add = [c for c in gdf_columns if c.lower() not in existing_lower]
+    to_remove = [
+        existing_lower[name_lower]
+        for name_lower in existing_lower
+        if name_lower not in gdf_lower
+    ]
+
+    if to_add:
+        new_fields = [_esri_field_def(name, gdf[name]) for name in to_add]
+        print(f"Adding field(s) to hosted layer schema: {', '.join(to_add)}")
+        result = layer.manager.add_to_definition({"fields": new_fields})
+        if not result.get("success", True):
+            raise RuntimeError(f"Failed to add fields {to_add}: {result}")
+
+    if to_remove:
+        print(f"Removing field(s) from hosted layer schema: {', '.join(to_remove)}")
+        result = layer.manager.delete_from_definition(
+            {"fields": [{"name": name} for name in to_remove]}
+        )
+        if not result.get("success", True):
+            raise RuntimeError(f"Failed to remove fields {to_remove}: {result}")
+
+    if not to_add and not to_remove:
+        print("Hosted layer schema already matches source data — no field changes needed.")
+
+
 def publish(
     gis: GIS, layer: str, gdf: gpd.GeoDataFrame, *, version: str, public: bool = False
 ) -> str:
@@ -84,6 +176,7 @@ def overwrite_feature_service(
         print(f"Warning: could not update item description ({e}). Continuing with data sync ...")
 
     layer = FeatureLayerCollection.fromitem(item).layers[0]
+    _sync_schema(layer, gdf)
     layer.delete_features(where="1=1")
 
     sdf = _to_sedf(gdf)
