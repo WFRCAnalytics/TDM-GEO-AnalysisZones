@@ -15,7 +15,7 @@ import sys
 import geopandas as gpd
 from dotenv import load_dotenv
 
-from analysiszones import agol
+from analysiszones import agol, validate
 
 load_dotenv()
 
@@ -25,6 +25,10 @@ def main() -> None:
     parser.add_argument("--layer", choices=list(agol.LAYERS), required=True)
     parser.add_argument("--version", required=True, help="Release version tag, e.g. v8.3.0")
     parser.add_argument("--public", action="store_true", help="Share the layer publicly after publishing")
+    parser.add_argument(
+        "--skip-validation", action="store_true",
+        help="Skip pre-flight data validation (not recommended)",
+    )
     args = parser.parse_args()
 
     cfg = agol.LAYERS[args.layer]
@@ -38,6 +42,14 @@ def main() -> None:
     if not data_path.exists():
         print(f"ERROR: Data file not found at {data_path}")
         sys.exit(1)
+
+    if args.skip_validation:
+        print("WARNING: skipping data validation (--skip-validation).")
+    else:
+        print(f"Validating {data_path} ...")
+        if not validate.run(data_path, args.layer):
+            print("ERROR: Validation failed. Fix the data, or re-run with --skip-validation to override.")
+            sys.exit(1)
 
     print(f"Reading {args.layer.upper()} data from {data_path} ...")
     gdf = gpd.read_file(data_path, engine="pyogrio")

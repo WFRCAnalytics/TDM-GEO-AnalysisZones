@@ -22,7 +22,7 @@ def main() -> None:
         print(f"  ERROR  File not found: {data_path}")
         sys.exit(1)
 
-    ok = validate.run(data_path)
+    ok = validate.run(data_path, args.layer)
     if not ok:
         sys.exit(1)
     print("Validation passed — ready to release.")
