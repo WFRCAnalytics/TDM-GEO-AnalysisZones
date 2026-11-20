@@ -41,7 +41,7 @@ LAYERS: dict[str, dict] = {
         "item_id_env": "AGOL_TAZ_ITEM_ID",
     },
     "maz": {
-        "data_path": Path("data/maz/MAZ.shp"),
+        "data_path": Path("data/maz/WFv1000_MAZ.shp"),
         "title": "Wasatch Front MAZ",
         "description_template": (
             "Micro-Analysis Zones (MAZ) for the Wasatch Front Activity-Based Model.\n\n"
