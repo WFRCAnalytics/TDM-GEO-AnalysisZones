@@ -115,7 +115,13 @@ def _sync_schema(layer: FeatureLayer, gdf: gpd.GeoDataFrame) -> None:
     gdf_columns = [c for c in gdf.columns if c != gdf.geometry.name]
     gdf_lower = {c.lower() for c in gdf_columns}
 
-    to_add = [c for c in gdf_columns if c.lower() not in existing_lower]
+    # Skip system-named columns (e.g. Shape_Area from the shapefile): they are
+    # excluded from existing_lower above, so they'd otherwise always look new
+    # and the add would fail with a duplicate-column error.
+    to_add = [
+        c for c in gdf_columns
+        if c.lower() not in existing_lower and c.lower() not in _SYSTEM_FIELDS
+    ]
     to_remove = [
         existing_lower[name_lower]
         for name_lower in existing_lower
