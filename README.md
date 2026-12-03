@@ -238,7 +238,7 @@ git push && git push --tags
 | Zone Type | Status  | Format    | CRS                             | ArcGIS Online |
 |-----------|---------|-----------|---------------------------------|---------------|
 | TAZ       | Active  | Shapefile | NAD83 UTM Zone 12N (EPSG:26912) | [Wasatch Front TAZ](https://wfrc.maps.arcgis.com/home/item.html?id=6cdfccde494d41a291de6da3c8c1bf08) |
-| MAZ       | Planned | TBD       | TBD                             | — |
+| MAZ       | Beta    | Shapefile | NAD83 UTM Zone 12N (EPSG:26912) | [Wasatch Front MAZ](https://wfrc.maps.arcgis.com/home/item.html?id=6fe1549d16b8444a96abe0c838db6a1c) |
 
 MAZ support will be added when the Wasatch Front TDM transitions to an Activity-Based Model (ABM).
 

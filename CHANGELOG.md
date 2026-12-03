@@ -6,6 +6,24 @@ carry a `-betaN` suffix (e.g., `v10.0.0-beta3`).
 
 ## [Unreleased]
 
+## [v10.0.0-beta4] - 2026-12-03
+### Added
+- First MAZ pre-release published to ArcGIS Online
+  ([Wasatch Front MAZ](https://wfrc.maps.arcgis.com/home/item.html?id=6fe1549d16b8444a96abe0c838db6a1c)).
+### Changed
+- MAZ and TAZ rebuilt together so every MAZ nests exactly within its parent TAZ;
+  TAZ boundaries are now dissolved from the cleaned MAZ. Source:
+  WFRCAnalytics/TDM-INP-Microzones `output/` (11109e00).
+- TAZ: 3,562 features (unchanged); geometry updated for 3,555 TAZs. Only
+  `Shape_Leng`/`Shape_Area` attributes changed.
+- MAZ: 14,164 → 14,332 features. Removed fields `ACRES`, `CITYGRP`, `CITY_NAME`,
+  `CO_FIPS`, `CO_NAME`, `DLRG_NAME`, `DSUP_NAME`, `PLANAREA`, `X`, `Y`,
+  `Shape_Area`, `Shape_Leng`.
+- Removed stale TAZ `.sbn`/`.sbx` spatial index and `.shp.xml` metadata files.
+### Fixed
+- `sync_agol.py` uploads features in batches of 250 to avoid HTTP 413 errors on
+  large layers.
+
 ## [v10.0.0-beta3] - 2026-12-02
 ### Changed
 - Set `ECOEDPASS` = 2018 for TAZ 2966 (BYU) so BYU trips receive the Ed Pass
