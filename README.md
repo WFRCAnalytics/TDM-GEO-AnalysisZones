@@ -20,6 +20,7 @@ TDM-GEO-AnalysisZones-Releases/
 │   ├── validate.py           # Validate a layer before cutting a release
 │   ├── publish_agol.py       # Create a new hosted feature service (run once per layer)
 │   ├── sync_agol.py          # Overwrite an existing hosted feature service
+│   ├── package_release.py    # Zip each layer at a tag and attach to the GitHub release
 │   └── export.py             # Convert a layer to alternate formats
 │
 ├── src/analysiszones/
@@ -133,6 +134,17 @@ uv run python scripts/sync_agol.py --layer taz --version v8.4.0
 uv run python scripts/sync_agol.py --layer maz --version v1.0.0
 ```
 
+### Attach Zipped Shapefiles to a GitHub Release
+
+Builds one zip per layer (`WasatchFront_<LAYER>_<tag>.zip`) from the files as they exist
+at the tag, and uploads them to that tag's GitHub release (requires `gh`). Run after
+creating the release; re-running replaces the zips.
+
+```bash
+uv run python scripts/package_release.py v8.4.0 --upload
+uv run python scripts/package_release.py --all --upload   # every release
+```
+
 ### Export to Alternate Formats
 
 Converts a layer shapefile to a different format for downstream use.
@@ -179,6 +191,10 @@ git add data/taz/ CHANGELOG.md
 git commit -m "Release v8.4.0"
 git tag v8.4.0
 git push && git push --tags
+
+# 4. Create the GitHub release, then attach zipped shapefiles
+gh release create v8.4.0 --notes "..."
+uv run python scripts/package_release.py v8.4.0 --upload
 ```
 
 ### When the shapefile filename changes (two-commit workflow)
@@ -227,6 +243,10 @@ git add data/taz/ CHANGELOG.md
 git commit -m "Release vX.Y.Z — Wasatch Front TAZ"
 git tag vX.Y.Z
 git push && git push --tags
+
+# 2e. Create the GitHub release, then attach zipped shapefiles.
+gh release create vX.Y.Z --notes "..."
+uv run python scripts/package_release.py vX.Y.Z --upload
 ```
 
 > **Why two commits?** Git detects renames by comparing file content. If the rename and the data replacement happen in the same commit, Git sees a delete + add of unrelated content and loses history. Separating the rename (commit 1) from the data update (commit 2) keeps `git log -- data/taz/WFv1000_TAZ.shp` traceable back through the old filename.

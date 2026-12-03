@@ -5,6 +5,9 @@ Releases are tagged in Git as `vMAJOR.MINOR.PATCH` (e.g., `v9.1.0`); pre-release
 carry a `-betaN` suffix (e.g., `v10.0.0-beta3`).
 
 ## [Unreleased]
+### Added
+- Zipped TAZ/MAZ shapefiles attached to every GitHub release
+  (`scripts/package_release.py`), including past releases.
 
 ## [v10.0.0-beta4] - 2026-12-03
 ### Added
