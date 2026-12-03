@@ -24,6 +24,7 @@ _SYSTEM_FIELDS = {
 _SYSTEM_FIELD_TYPES = {"esriFieldTypeOID", "esriFieldTypeGlobalID", "esriFieldTypeGeometry"}
 
 RELEASES_URL = "https://github.com/WFRCAnalytics/TDM-GEO-AnalysisZones/releases"
+ADD_BATCH_SIZE = 250  # features per applyEdits request when overwriting a layer
 
 # Layer registry — the only place that needs to change when a layer's format or
 # path changes. Add MAZ (and any future layers) here when ready.
@@ -186,5 +187,18 @@ def overwrite_feature_service(
     layer.delete_features(where="1=1")
 
     sdf = _to_sedf(gdf)
-    fs = sdf.spatial.to_featureset()
-    return layer.edit_features(adds=fs.features)
+    features = sdf.spatial.to_featureset().features
+    # Upload in batches: a single applyEdits with every feature can exceed the
+    # service's request size limit (HTTP 413) for detailed geometries.
+    results = []
+    for start in range(0, len(features), ADD_BATCH_SIZE):
+        batch = features[start : start + ADD_BATCH_SIZE]
+        res = layer.edit_features(adds=batch)
+        failed = [r for r in res.get("addResults", []) if not r.get("success")]
+        if failed:
+            raise RuntimeError(
+                f"{len(failed)} features failed to add in batch starting at {start}: {failed[:3]}"
+            )
+        results.extend(res.get("addResults", []))
+        print(f"  Added {start + len(batch):,} / {len(features):,} features")
+    return {"addResults": results}
