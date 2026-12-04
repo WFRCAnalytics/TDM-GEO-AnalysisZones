@@ -68,6 +68,20 @@ def _to_sedf(gdf: gpd.GeoDataFrame):
     return GeoAccessor.from_geodataframe(gdf)
 
 
+_INT_RANGES = {
+    "esriFieldTypeSmallInteger": (-(2**15), 2**15 - 1),
+    "esriFieldTypeInteger": (-(2**31), 2**31 - 1),
+    "esriFieldTypeBigInteger": (-(2**53), 2**53),
+}
+
+
+def _fits_int(series: pd.Series, esri_type: str) -> bool:
+    """True if every non-null value fits the given Esri integer type."""
+    lo, hi = _INT_RANGES[esri_type]
+    values = series.dropna()
+    return values.empty or (values.min() >= lo and values.max() <= hi)
+
+
 def _esri_field_def(name: str, series: pd.Series) -> dict:
     """Infer an Esri field definition for a new field from its pandas dtype."""
     dtype = series.dtype
@@ -141,6 +155,11 @@ def _sync_schema(layer: FeatureLayer, gdf: gpd.GeoDataFrame) -> None:
             continue
         wanted = _esri_field_def(col, gdf[col])["type"]
         current = existing_fields[hosted_name]["type"]
+        if current in _INT_RANGES and wanted in _INT_RANGES:
+            # Any integer width is fine as long as the values fit (shapefile
+            # publishing makes narrow columns SmallInteger, for example).
+            if _fits_int(gdf[col], current):
+                continue
         if wanted != current and "esriFieldTypeString" not in (wanted, current):
             to_retype.append((hosted_name, col, current, wanted))
     if to_retype:
