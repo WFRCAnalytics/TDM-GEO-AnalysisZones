@@ -129,6 +129,39 @@ def _sync_schema(layer: FeatureLayer, gdf: gpd.GeoDataFrame) -> None:
         if name_lower not in gdf_lower
     ]
 
+    # Fields present on both sides whose type no longer matches the source data
+    # (e.g. Double -> Integer): drop and recreate them. Safe because every
+    # feature is deleted and re-added right after the schema sync. The
+    # recreated fields move to the end of the hosted layer's field list.
+    gdf_by_lower = {c.lower(): c for c in gdf_columns}
+    to_retype = []
+    for name_lower, hosted_name in existing_lower.items():
+        col = gdf_by_lower.get(name_lower)
+        if col is None:
+            continue
+        wanted = _esri_field_def(col, gdf[col])["type"]
+        current = existing_fields[hosted_name]["type"]
+        if wanted != current and "esriFieldTypeString" not in (wanted, current):
+            to_retype.append((hosted_name, col, current, wanted))
+    if to_retype:
+        print("Changing field type(s) on hosted layer: " + ", ".join(
+            f"{h} ({c.removeprefix('esriFieldType')} -> {w.removeprefix('esriFieldType')})"
+            for h, _, c, w in to_retype
+        ))
+        result = layer.manager.delete_from_definition(
+            {"fields": [{"name": h} for h, _, _, _ in to_retype]}
+        )
+        if not result.get("success", True):
+            raise RuntimeError(f"Failed to remove fields for retyping: {result}")
+        new_fields = []
+        for hosted_name, col, _, _ in to_retype:
+            field = _esri_field_def(hosted_name, gdf[col])
+            field["alias"] = existing_fields[hosted_name].get("alias") or hosted_name
+            new_fields.append(field)
+        result = layer.manager.add_to_definition({"fields": new_fields})
+        if not result.get("success", True):
+            raise RuntimeError(f"Failed to re-add retyped fields: {result}")
+
     if to_add:
         new_fields = [_esri_field_def(name, gdf[name]) for name in to_add]
         print(f"Adding field(s) to hosted layer schema: {', '.join(to_add)}")
@@ -144,7 +177,7 @@ def _sync_schema(layer: FeatureLayer, gdf: gpd.GeoDataFrame) -> None:
         if not result.get("success", True):
             raise RuntimeError(f"Failed to remove fields {to_remove}: {result}")
 
-    if not to_add and not to_remove:
+    if not to_add and not to_remove and not to_retype:
         print("Hosted layer schema already matches source data — no field changes needed.")
 
 
