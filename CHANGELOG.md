@@ -27,9 +27,18 @@ carry a `-betaN` suffix (e.g., `v10.0.0-beta3`).
   `CO_FIPS`, `CO_NAME`, `DLRG_NAME`, `DSUP_NAME`, `PLANAREA`, `X`, `Y`,
   `Shape_Area`, `Shape_Leng`.
 - Removed stale TAZ `.sbn`/`.sbx` spatial index and `.shp.xml` metadata files.
+- ArcGIS Online: whole-number fields in the hosted TAZ (21 fields, incl. `TAZID`)
+  and MAZ (`MAZID`, `TAZID`) layers changed from Double to integer types to match
+  the shapefiles. Most are stored as SmallInteger (max 32,767). Both layers were
+  overwritten from their source items so the field order matches the shapefiles;
+  item IDs, URLs and public sharing are unchanged.
 ### Fixed
 - `sync_agol.py` uploads features in batches of 250 to avoid HTTP 413 errors on
   large layers.
+- `sync_agol.py` now changes a hosted field's type when the source data's type
+  changes (it previously only added or removed fields by name). Integer fields
+  of different widths are treated as compatible, and only change type if the
+  values no longer fit.
 
 ## [v10.0.0-beta3] - 2026-12-02
 ### Changed
