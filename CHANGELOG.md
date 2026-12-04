@@ -16,9 +16,13 @@ carry a `-betaN` suffix (e.g., `v10.0.0-beta3`).
 ### Changed
 - MAZ and TAZ rebuilt together so every MAZ nests exactly within its parent TAZ;
   TAZ boundaries are now dissolved from the cleaned MAZ. Source:
-  WFRCAnalytics/TDM-INP-Microzones `output/` (11109e00).
+  WFRCAnalytics/TDM-INP-Microzones `output/` (38e33e42).
+- Redundant vertices on straight edges removed (no edge moved more than 0.5 mm;
+  shared MAZ/TAZ edges stay identical), and `.dbf` columns narrowed. The 21
+  whole-number TAZ fields and MAZ `MAZID`/`TAZID` are now Integer, sized to fit
+  current values (e.g. `TAZID` is 4 digits wide).
 - TAZ: 3,562 features (unchanged); geometry updated for 3,555 TAZs. Only
-  `Shape_Leng`/`Shape_Area` attributes changed.
+  `Shape_Leng`/`Shape_Area` attribute values changed.
 - MAZ: 14,164 → 14,332 features. Removed fields `ACRES`, `CITYGRP`, `CITY_NAME`,
   `CO_FIPS`, `CO_NAME`, `DLRG_NAME`, `DSUP_NAME`, `PLANAREA`, `X`, `Y`,
   `Shape_Area`, `Shape_Leng`.
