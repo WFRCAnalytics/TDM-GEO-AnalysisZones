@@ -5,15 +5,32 @@ Releases are tagged in Git as `vMAJOR.MINOR.PATCH` (e.g., `v9.1.0`); pre-release
 carry a `-betaN` suffix (e.g., `v10.0.0-beta3`).
 
 ## [Unreleased]
+
+## [v10.0.0-beta5] - 2026-12-08
 ### Added
-- Zipped TAZ/MAZ shapefiles attached to every GitHub release
-  (`scripts/package_release.py`), including past releases.
 - ArcGIS Online metadata from `metadata/taz.yml` and `metadata/maz.yml`: item
   summary, description and tags, plus a readable alias and a description for every
   field, and code labels (coded-value domains) for `CO_FIPS`, `DISTSUPER`,
   `DISTLRG`, `DISTMED`, `SUBAREAID`, `MARGINAL`, `ADJ_XY`, `CBD` and `REMM`.
   Column names and stored values are unchanged. `sync_agol.py` applies it on every
   sync; `--metadata-only` updates it without reloading features.
+- Zipped TAZ/MAZ shapefiles attached to every GitHub release
+  (`scripts/package_release.py`), including past releases.
+### Changed
+- TAZ and MAZ fitted to the UGRC county boundaries (county > TAZ > MAZ). Source:
+  WFRCAnalytics/TDM-INP-Microzones `output/` (61d5e67a).
+- TAZ: same 3,562 zones, IDs and attribute values; 13 TAZ boundaries moved, by up
+  to 323 m (TAZ 551, 635, 859, 875, 888, 893, 902, 906, 939, 941, 2148, 2216,
+  3516). Only `Shape_Leng`/`Shape_Area` were recalculated.
+- MAZ: same 14,332 zones. 409 MAZIDs renumbered, 9 MAZ reshaped, and MAZ 2690
+  moved from TAZ 551 to TAZ 635.
+### Known issues
+- `ACRES`, `DEVACRES`, `DEVPBLEPCT`, `X` and `Y` were not recalculated for the 13
+  moved TAZ (`ACRES` is off by up to 115 acres, e.g. TAZ 875 by +64). To be
+  revisited for the final release.
+- Zero-width spikes in 604 MAZ (up to 779 m) and 7 TAZ (up to 100 m). ArcGIS Online
+  drops them on load, so its outlines differ slightly from the shapefile. To be
+  fixed before the final release.
 
 ## [v10.0.0-beta4] - 2026-12-03
 ### Added
