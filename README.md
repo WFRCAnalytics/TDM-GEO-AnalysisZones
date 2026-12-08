@@ -14,7 +14,11 @@ TDM-GEO-AnalysisZones-Releases/
 │   ├── taz/
 │   │   ├── TAZ.shp           # Authoritative TAZ shapefile (+ sidecar files)
 │   │   └── ...               # .shx  .dbf  .prj  .cpg
-│   └── maz/                  # Populated when MAZ is introduced
+│   └── maz/                  # MAZ shapefile (+ sidecar files)
+│
+├── metadata/
+│   ├── taz.yml               # ArcGIS Online item description, field aliases/descriptions/domains
+│   └── maz.yml
 │
 ├── scripts/
 │   ├── validate.py           # Validate a layer before cutting a release
@@ -25,6 +29,7 @@ TDM-GEO-AnalysisZones-Releases/
 │
 ├── src/analysiszones/
 │   ├── agol.py               # Layer registry + ArcGIS Online helpers
+│   ├── metadata.py           # Reads metadata/<layer>.yml and applies it to ArcGIS Online
 │   └── validate.py           # Validation logic (CRS, geometry, schema, duplicates)
 │
 ├── .env.example              # Template for ArcGIS Online credentials
@@ -126,13 +131,23 @@ uv run python scripts/publish_agol.py --layer maz --version v1.0.0 --public
 
 ### Sync to ArcGIS Online (every release)
 
-Overwrites the existing hosted feature service with the current shapefile.
+Overwrites the existing hosted feature service with the current shapefile, then
+applies `metadata/<layer>.yml`: the item summary, description and tags, and each
+field's alias, description and coded-value domain (labels for codes). Column names
+and stored values are never changed. The YAML is checked against the data before
+anything is sent, so a missing column entry or an unlabeled code stops the sync.
 Requires the corresponding `AGOL_<LAYER>_ITEM_ID` to be set in `.env`.
 
 ```bash
 uv run python scripts/sync_agol.py --layer taz --version v8.4.0
 uv run python scripts/sync_agol.py --layer maz --version v1.0.0
+
+# Only update metadata after editing a YAML file (features unchanged)
+uv run python scripts/sync_agol.py --layer taz --version v8.4.0 --metadata-only
 ```
+
+When a column is added to or removed from the shapefile, add or remove its entry in
+`metadata/<layer>.yml` in the same commit.
 
 ### Attach Zipped Shapefiles to a GitHub Release
 

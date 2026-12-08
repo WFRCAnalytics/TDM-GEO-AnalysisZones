@@ -86,7 +86,7 @@ fields:
     alias: Total Acres
     description: Total area of the zone in acres.
     value_type: measurement
-    status: verified   # matches the polygon area for every zone
+    status: draft      # not recalculated for the 13 TAZ fitted to county lines (off by up to 115 acres); revisit for the final release
   DEVACRES:
     alias: Developable Acres
     description: Developable land area of the zone in acres.
@@ -110,19 +110,19 @@ fields:
     alias: Centroid X
     description: X coordinate of the zone centroid used by the model, NAD83 / UTM zone 12N (meters). Usually the geometric centroid; some are manually moved to an activity center within the zone.
     value_type: coordinate
-    status: verified
+    status: draft      # centroids carried over from the previous TAZ version; may change in the final release
   Y:
     alias: Centroid Y
     description: Y coordinate of the zone centroid used by the model, NAD83 / UTM zone 12N (meters). Usually the geometric centroid; some are manually moved to an activity center within the zone.
     value_type: coordinate
-    status: verified
+    status: draft      # centroids carried over from the previous TAZ version; may change in the final release
   ADJ_XY:
     alias: Centroid Adjusted
     description: Whether X and Y were manually adjusted from the geometric centroid (1 = adjusted). Not every adjusted centroid is flagged.
     value_type: binary
     domain:
       codes: {0: 'No', 1: 'Yes'}
-    status: draft      # no written definition found. Data agrees: all 11 flagged zones have X/Y away from the centroid, but so do 136 unflagged zones.
+    status: draft      # carried over from the previous TAZ version; may change in the final release. All 11 flagged zones have X/Y away from the centroid, but so do 136 unflagged zones.
 
   # --- geography --------------------------------------------------------------
   CO_FIPS:

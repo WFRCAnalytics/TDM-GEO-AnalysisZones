@@ -8,6 +8,12 @@ carry a `-betaN` suffix (e.g., `v10.0.0-beta3`).
 ### Added
 - Zipped TAZ/MAZ shapefiles attached to every GitHub release
   (`scripts/package_release.py`), including past releases.
+- ArcGIS Online metadata from `metadata/taz.yml` and `metadata/maz.yml`: item
+  summary, description and tags, plus a readable alias and a description for every
+  field, and code labels (coded-value domains) for `CO_FIPS`, `DISTSUPER`,
+  `DISTLRG`, `DISTMED`, `SUBAREAID`, `MARGINAL`, `ADJ_XY`, `CBD` and `REMM`.
+  Column names and stored values are unchanged. `sync_agol.py` applies it on every
+  sync; `--metadata-only` updates it without reloading features.
 
 ## [v10.0.0-beta4] - 2026-12-03
 ### Added

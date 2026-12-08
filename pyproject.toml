@@ -12,6 +12,7 @@ dependencies = [
   "pyogrio>=0.12.1",
   "pyshp<3",
   "python-dotenv>=1.2.2",
+  "pyyaml>=6.0.3",
 ]
 
 [build-system]

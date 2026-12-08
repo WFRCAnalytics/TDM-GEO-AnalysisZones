@@ -6,6 +6,8 @@ import pandas as pd
 from arcgis.features import FeatureLayer, FeatureLayerCollection, GeoAccessor
 from arcgis.gis import GIS
 
+from analysiszones import metadata
+
 # Fields that are managed by Esri (OID/GlobalID/Shape/editor-tracking) and must
 # never be added or removed by schema sync, regardless of what's in the data.
 _SYSTEM_FIELDS = {
@@ -27,30 +29,16 @@ RELEASES_URL = "https://github.com/WFRCAnalytics/TDM-GEO-AnalysisZones/releases"
 ADD_BATCH_SIZE = 250  # features per applyEdits request when overwriting a layer
 
 # Layer registry — the only place that needs to change when a layer's format or
-# path changes. Add MAZ (and any future layers) here when ready.
+# path changes. Item description, tags and field metadata are in metadata/<layer>.yml.
 LAYERS: dict[str, dict] = {
     "taz": {
         "data_path": Path("data/taz/WFv1000_TAZ.shp"),
         "title": "Wasatch Front TAZ",
-        "description_template": (
-            "Traffic Analysis Zones (TAZ) for the Wasatch Front Travel Demand Model.\n\n"
-            "Current version: {version}\n\n"
-            "For all official releases and version history, visit:\n"
-            f"{RELEASES_URL}"
-        ),
-        "tags": "TAZ, TDM, Wasatch Front, Transportation, WFRC",
         "item_id_env": "AGOL_TAZ_ITEM_ID",
     },
     "maz": {
         "data_path": Path("data/maz/WFv1000_MAZ.shp"),
         "title": "Wasatch Front MAZ",
-        "description_template": (
-            "Micro-Analysis Zones (MAZ) for the Wasatch Front Activity-Based Model.\n\n"
-            "Current version: {version}\n\n"
-            "For all official releases and version history, visit:\n"
-            f"{RELEASES_URL}"
-        ),
-        "tags": "MAZ, ABM, Wasatch Front, Transportation, WFRC",
         "item_id_env": "AGOL_MAZ_ITEM_ID",
     },
 }
@@ -205,38 +193,45 @@ def publish(
 ) -> str:
     """Publish a GeoDataFrame as a new hosted feature layer. Returns item ID."""
     cfg = LAYERS[layer]
-    description = cfg["description_template"].format(version=version)
+    metadata.check(layer, gdf)  # fail before creating anything
     sdf = _to_sedf(gdf)
-    feature_layer = sdf.spatial.to_featurelayer(
-        title=cfg["title"], gis=gis, tags=cfg["tags"], description=description
-    )
+    item = sdf.spatial.to_featurelayer(title=cfg["title"], gis=gis)
     if public:
-        feature_layer.update(item_properties={"access": "public"})
-    return feature_layer.id
+        item.update(item_properties={"access": "public"})
+    _apply_metadata(item, layer, gdf, version=version)
+    return item.id
+
+
+def _get_item(gis: GIS, layer: str):
+    item_id = os.environ.get(LAYERS[layer]["item_id_env"])
+    item = gis.content.get(item_id) if item_id else None
+    if item is None:
+        raise ValueError(f"{layer.upper()} item {item_id!r} not found on {gis.url}")
+    return item
+
+
+def _apply_metadata(item, layer: str, gdf: gpd.GeoDataFrame, *, version: str) -> None:
+    print(f"Applying metadata/{layer}.yml ...")
+    feature_layer = FeatureLayerCollection.fromitem(item).layers[0]
+    metadata.apply(item, feature_layer, layer, gdf, version=version, releases_url=RELEASES_URL)
+
+
+def update_metadata(gis: GIS, layer: str, gdf: gpd.GeoDataFrame, *, version: str) -> None:
+    """Apply metadata/<layer>.yml to the hosted layer without touching its features."""
+    _apply_metadata(_get_item(gis, layer), layer, gdf, version=version)
 
 
 def overwrite_feature_service(
-    gis: GIS, item_id: str, gdf: gpd.GeoDataFrame, *, version: str
+    gis: GIS, layer: str, gdf: gpd.GeoDataFrame, *, version: str
 ) -> dict:
-    """Replace all features in an existing hosted feature layer with gdf contents."""
-    item = gis.content.get(item_id)
-    if item is None:
-        raise ValueError(f"Item {item_id!r} not found on {gis.url}")
+    """Replace all features in the layer's hosted feature layer with gdf contents,
+    then apply metadata/<layer>.yml."""
+    metadata.check(layer, gdf)  # fail before deleting any features
+    item = _get_item(gis, layer)
 
-    cfg = next(
-        c
-        for c in LAYERS.values()
-        if c["item_id_env"] and os.environ.get(c["item_id_env"]) == item_id
-    )
-    description = cfg["description_template"].format(version=version)
-    try:
-        item.update(item_properties={"description": description})
-    except Exception as e:
-        print(f"Warning: could not update item description ({e}). Continuing with data sync ...")
-
-    layer = FeatureLayerCollection.fromitem(item).layers[0]
-    _sync_schema(layer, gdf)
-    layer.delete_features(where="1=1")
+    feature_layer = FeatureLayerCollection.fromitem(item).layers[0]
+    _sync_schema(feature_layer, gdf)
+    feature_layer.delete_features(where="1=1")
 
     sdf = _to_sedf(gdf)
     features = sdf.spatial.to_featureset().features
@@ -245,7 +240,7 @@ def overwrite_feature_service(
     results = []
     for start in range(0, len(features), ADD_BATCH_SIZE):
         batch = features[start : start + ADD_BATCH_SIZE]
-        res = layer.edit_features(adds=batch)
+        res = feature_layer.edit_features(adds=batch)
         failed = [r for r in res.get("addResults", []) if not r.get("success")]
         if failed:
             raise RuntimeError(
@@ -253,4 +248,7 @@ def overwrite_feature_service(
             )
         results.extend(res.get("addResults", []))
         print(f"  Added {start + len(batch):,} / {len(features):,} features")
+
+    # Last, so aliases/domains wiped by a field retype are restored.
+    _apply_metadata(item, layer, gdf, version=version)
     return {"addResults": results}
