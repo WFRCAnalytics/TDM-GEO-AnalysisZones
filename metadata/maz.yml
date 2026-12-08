@@ -1,0 +1,37 @@
+# ArcGIS Online metadata for the "Wasatch Front MAZ" hosted layer.
+# Same format as metadata/taz.yml (see the notes there).
+
+item:
+  snippet: >-
+    Micro-Analysis Zones (MAZ) for the Wasatch Front (WFRC and MAG areas), nested within the
+    Wasatch Front TAZ, version {version}.
+  description: |
+    <p>Micro-Analysis Zones (MAZ) for the Wasatch Front, covering the Wasatch Front Regional
+    Council (WFRC) and Mountainland Association of Governments (MAG) modeling areas. MAZ are
+    smaller zones that nest within the Traffic Analysis Zones (TAZ) of the Wasatch Front
+    Travel Demand Model.</p>
+    <p><b>Current version:</b> {version} (pre-release)</p>
+    <ul>
+      <li>14,332 zones; each MAZ is a single polygon with no gaps or overlaps.</li>
+      <li>Every MAZ lies exactly within one TAZ (field TAZID), and TAZ lie within their
+        county: county &gt; TAZ &gt; MAZ.</li>
+      <li>Built from the WFRC and MAG MAZ; MAZID values may change between pre-releases.</li>
+      <li>Coordinate system of the source data: NAD83 / UTM zone 12N (EPSG:26912).</li>
+    </ul>
+    <p>Release history, change log and downloadable shapefiles:
+    <a href="{releases_url}">{releases_url}</a></p>
+  tags: [MAZ, Micro-Analysis Zones, Microzones, ABM, TDM, Wasatch Front, WFRC, MAG, Transportation, Utah]
+  access_information: null   # todo: credits
+  license_info: null         # todo: terms of use / license text
+
+fields:
+  MAZID:
+    alias: MAZ ID
+    description: Micro-Analysis Zone ID; unique for each zone in this version (1 to 14,332), numbered TAZ by TAZ.
+    value_type: uniqueIdentifier
+    status: verified
+  TAZID:
+    alias: TAZ ID
+    description: ID of the Traffic Analysis Zone (TAZ) the MAZ lies within; matches TAZID in the Wasatch Front TAZ layer of the same version.
+    value_type: uniqueIdentifier
+    status: verified

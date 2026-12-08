@@ -1,0 +1,267 @@
+# ArcGIS Online metadata for the "Wasatch Front TAZ" hosted layer.
+# Applied by scripts/sync_agol.py at the end of every sync (safe to re-run).
+#
+# Column names are never changed: only the alias, description and coded-value
+# domain shown on ArcGIS Online. The shapefile itself is not modified.
+#
+# status (for review only, not sent to AGOL):
+#   verified  checked against the data or a cited source
+#   draft     inferred from the data; wording or meaning needs confirming
+#   todo      meaning unknown; please fill in
+#
+# value_type: ArcGIS "field value type", one of nameOrTitle, description,
+#   typeOrCategory, countOrAmount, percentageOrRatio, measurement, currency,
+#   uniqueIdentifier, orderedOrRanked, binary, locationOrPlaceName, coordinate.
+#
+# domain:
+#   from_column: NAME   labels taken from the paired name column in the data
+#                       (checked one name per code at sync time; sync fails otherwise)
+#   codes: {value: label}  explicit labels
+
+item:
+  snippet: >-
+    Traffic Analysis Zones (TAZ) for the Wasatch Front Travel Demand Model (WFRC and MAG
+    areas), version {version}.
+  description: |
+    <p>Traffic Analysis Zones (TAZ) used by the Wasatch Front Travel Demand Model (TDM),
+    covering the Wasatch Front Regional Council (WFRC) and Mountainland Association of
+    Governments (MAG) modeling areas in Box Elder, Weber, Davis, Salt Lake and Utah counties.</p>
+    <p><b>Current version:</b> {version}</p>
+    <ul>
+      <li>3,562 zones; each TAZ is a single polygon with no gaps or overlaps.</li>
+      <li>TAZ lie within their county (UGRC county boundaries), and Micro-Analysis Zones
+        (MAZ) nest exactly within TAZ: county &gt; TAZ &gt; MAZ.</li>
+      <li>Coordinate system of the source data: NAD83 / UTM zone 12N (EPSG:26912).</li>
+      <li>Field definitions are in each field's description on this layer.</li>
+    </ul>
+    <p>Release history, change log and downloadable shapefiles:
+    <a href="{releases_url}">{releases_url}</a></p>
+  tags: [TAZ, Traffic Analysis Zones, TDM, Travel Demand Model, Wasatch Front, WFRC, MAG, Transportation, Utah]
+  access_information: null   # todo: credits, e.g. "Wasatch Front Regional Council; Mountainland Association of Governments"
+  license_info: null         # todo: terms of use / license text
+
+fields:
+  # --- identifiers -------------------------------------------------------
+  TAZID:
+    alias: TAZ ID
+    description: Traffic Analysis Zone ID; unique for each zone in this version (1 to 3,562).
+    value_type: uniqueIdentifier
+    status: verified
+  TAZID_V911:
+    alias: TAZ ID (v9.1.1)
+    description: ID of the corresponding zone in the v9.1.1 TAZ numbering. Repeated where a former zone was split.
+    value_type: uniqueIdentifier
+    status: draft   # confirm the version name (v9.1.1 vs the v9.1.0 release); 26 IDs repeat
+  TAZID_V832:
+    alias: TAZ ID (v8.3.2)
+    description: ID of the corresponding zone in the v8.3.2 TAZ numbering; 0 where the zone has no v8.3.2 match.
+    value_type: uniqueIdentifier
+    status: draft   # 118 zones have 0
+  SORT:
+    alias: Sort Order
+    description: null
+    value_type: orderedOrRanked
+    status: todo    # 28 values repeat; what is it sorted by?
+  CO_IDX:
+    alias: County Zone Index
+    description: Sequence number of the zone within its county, starting at 1 in each county.
+    value_type: orderedOrRanked
+    status: verified
+  CO_TAZID:
+    alias: County TAZ ID
+    description: County-based zone ID, equal to CO_FIPS × 10,000 + CO_IDX.
+    value_type: uniqueIdentifier
+    status: verified
+  SUBAREAID:
+    alias: Subarea ID
+    description: null
+    value_type: typeOrCategory
+    status: todo    # every zone is 1
+
+  # --- area ---------------------------------------------------------------
+  ACRES:
+    alias: Total Acres
+    description: Total area of the zone in acres.
+    value_type: measurement
+    status: verified   # matches the polygon area for every zone
+  DEVACRES:
+    alias: Developable Acres
+    description: Developable land area of the zone in acres.
+    value_type: measurement
+    status: draft      # always <= ACRES; confirm the definition of "developable"
+  DEVPBLEPCT:
+    alias: Developable Share
+    description: Developable share of the zone's area, as a fraction from 0 to 1 (DEVACRES / ACRES).
+    value_type: percentageOrRatio
+    status: verified
+  MARGINAL:
+    alias: Marginal Zone
+    description: null
+    value_type: binary
+    domain:
+      codes: {0: todo, 1: todo}
+    status: todo       # 73 zones are 1
+
+  # --- centroid ------------------------------------------------------------
+  X:
+    alias: Centroid X
+    description: X coordinate of the zone centroid used by the model, NAD83 / UTM zone 12N (meters).
+    value_type: coordinate
+    status: draft      # equals the polygon centroid for 96% of zones
+  Y:
+    alias: Centroid Y
+    description: Y coordinate of the zone centroid used by the model, NAD83 / UTM zone 12N (meters).
+    value_type: coordinate
+    status: draft
+  ADJ_XY:
+    alias: Centroid Adjusted
+    description: null
+    value_type: binary
+    domain:
+      codes: {0: todo, 1: todo}
+    status: todo       # 11 zones are 1; 136 other zones also have X/Y away from the centroid with ADJ_XY = 0
+
+  # --- geography --------------------------------------------------------------
+  CO_FIPS:
+    alias: County FIPS
+    description: County FIPS code.
+    value_type: typeOrCategory
+    domain:
+      from_column: CO_NAME
+    status: verified
+  CO_NAME:
+    alias: County
+    description: County name.
+    value_type: nameOrTitle
+    status: verified
+  CITY_FIPS:
+    alias: City FIPS
+    description: City FIPS code; 0 for areas outside an incorporated city.
+    value_type: typeOrCategory
+    status: draft      # no domain: code 0 has 28 different names
+  CITY_UGRC:
+    alias: City Code (UGRC)
+    description: City abbreviation used by the Utah Geospatial Resource Center (UGRC); blank outside incorporated cities.
+    value_type: typeOrCategory
+    status: draft
+  CITY_NAME:
+    alias: City
+    description: City name, or a place or area name outside incorporated cities.
+    value_type: nameOrTitle
+    status: verified
+  CITYGRP:
+    alias: City Group
+    description: City group, a geographic grouping of cities.
+    value_type: typeOrCategory
+    status: verified   # wftdm-docs v9.1.0 input updates
+  PLANAREA:
+    alias: Planning Area
+    description: Modeling region the zone falls in (WFRC or MAG).
+    value_type: typeOrCategory
+    status: verified   # wftdm-docs v9.1.0 input updates; Utah County = MAG, others = WFRC
+
+  # --- districts -------------------------------------------------------------
+  DISTSUPER:
+    alias: Super District
+    description: Super district (county level).
+    value_type: typeOrCategory
+    domain:
+      from_column: DSUP_NAME
+    status: verified
+  DSUP_NAME:
+    alias: Super District Name
+    description: Super district name.
+    value_type: nameOrTitle
+    status: verified
+  DISTLRG:
+    alias: Large District
+    description: Large district.
+    value_type: typeOrCategory
+    domain:
+      from_column: DLRG_NAME
+    status: verified
+  DLRG_NAME:
+    alias: Large District Name
+    description: Large district name.
+    value_type: nameOrTitle
+    status: verified
+  DISTMED:
+    alias: Medium District
+    description: Medium district.
+    value_type: typeOrCategory
+    domain:
+      from_column: DMED_NAME
+    status: verified
+  DMED_NAME:
+    alias: Medium District Name
+    description: Medium district name.
+    value_type: nameOrTitle
+    status: verified
+  DISTSML:
+    alias: Small District
+    description: Small district.
+    value_type: typeOrCategory
+    status: verified   # no domain: labels would only repeat "Small District N"
+  DSML_NAME:
+    alias: Small District Name
+    description: Small district name.
+    value_type: nameOrTitle
+    status: verified
+
+  # --- model inputs ------------------------------------------------------------
+  CBD:
+    alias: Central Business District
+    description: Whether the zone is in the central business district (CBD).
+    value_type: binary
+    domain:
+      codes: {0: Not CBD, 1: CBD}
+    status: draft      # all 78 CBD zones are in Salt Lake City
+  TERMTIME:
+    alias: Terminal Time (min)
+    description: Terminal time in minutes, added to trips starting or ending in the zone.
+    value_type: measurement
+    status: draft      # values 0, 3, 5, 7; confirm meaning and units
+  PRKCSTPERM:
+    alias: Parking Cost, Long-Term
+    description: null
+    value_type: currency
+    status: todo       # units (dollars per day? per hour?) and base year
+  PRKCSTTEMP:
+    alias: Parking Cost, Short-Term
+    description: null
+    value_type: currency
+    status: todo
+  WALK100:
+    alias: Walkability
+    description: null
+    value_type: measurement
+    status: todo       # 25 zones are 100, others 0
+  ECOEDPASS:
+    alias: Eco/Ed Pass Year
+    description: Year from which trips in the zone receive the Eco/Ed Pass transit fare discount; 0 for none.
+    value_type: typeOrCategory
+    status: draft      # used as EcoEdPassZones in the model control center; values 2000, 2003, 2005, 2018
+  FREEFARE:
+    alias: Free Fare Zone Year
+    description: Year from which the zone is in the transit free fare zone; 0 for none.
+    value_type: typeOrCategory
+    status: draft      # used as FreeFareZones in the model control center; 37 Salt Lake City zones are 2000
+  REMM:
+    alias: In REMM Area
+    description: Whether the zone is in the Real Estate Market Model (REMM) area.
+    value_type: binary
+    domain:
+      codes: {0: Outside REMM area, 1: In REMM area}
+    status: draft      # 3,311 zones are 1
+
+  # --- geometry ---------------------------------------------------------------
+  Shape_Leng:
+    alias: Perimeter (m)
+    description: Zone perimeter in meters, from the source shapefile.
+    value_type: measurement
+    status: verified
+  Shape_Area:
+    alias: Area (sq m)
+    description: Zone area in square meters, from the source shapefile.
+    value_type: measurement
+    status: verified
