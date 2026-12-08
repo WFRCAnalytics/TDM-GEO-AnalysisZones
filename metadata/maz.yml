@@ -8,7 +8,7 @@ item:
   description: |
     <p>Micro-Analysis Zones (MAZ) for the Wasatch Front, covering the Wasatch Front Regional
     Council (WFRC) and Mountainland Association of Governments (MAG) modeling areas. MAZ are
-    smaller zones that nest within the Traffic Analysis Zones (TAZ) of the Wasatch Front
+    smaller zones that nest within the Transportation Analysis Zones (TAZ) of the Wasatch Front
     Travel Demand Model.</p>
     <p><b>Current version:</b> {version} (pre-release)</p>
     <ul>
@@ -32,6 +32,6 @@ fields:
     status: verified
   TAZID:
     alias: TAZ ID
-    description: ID of the Traffic Analysis Zone (TAZ) the MAZ lies within; matches TAZID in the Wasatch Front TAZ layer of the same version.
+    description: ID of the Transportation Analysis Zone (TAZ) the MAZ lies within; matches TAZID in the Wasatch Front TAZ layer of the same version.
     value_type: uniqueIdentifier
     status: verified

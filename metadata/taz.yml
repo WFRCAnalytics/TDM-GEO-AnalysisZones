@@ -8,6 +8,7 @@
 #   verified  checked against the data or a cited source
 #   draft     inferred from the data; wording or meaning needs confirming
 #   todo      meaning unknown; please fill in
+#   deprecated  kept in the data but no longer used
 #
 # value_type: ArcGIS "field value type", one of nameOrTitle, description,
 #   typeOrCategory, countOrAmount, percentageOrRatio, measurement, currency,
@@ -20,10 +21,10 @@
 
 item:
   snippet: >-
-    Traffic Analysis Zones (TAZ) for the Wasatch Front Travel Demand Model (WFRC and MAG
+    Transportation Analysis Zones (TAZ) for the Wasatch Front Travel Demand Model (WFRC and MAG
     areas), version {version}.
   description: |
-    <p>Traffic Analysis Zones (TAZ) used by the Wasatch Front Travel Demand Model (TDM),
+    <p>Transportation Analysis Zones (TAZ) used by the Wasatch Front Travel Demand Model (TDM),
     covering the Wasatch Front Regional Council (WFRC) and Mountainland Association of
     Governments (MAG) modeling areas in Box Elder, Weber, Davis, Salt Lake and Utah counties.</p>
     <p><b>Current version:</b> {version}</p>
@@ -36,7 +37,7 @@ item:
     </ul>
     <p>Release history, change log and downloadable shapefiles:
     <a href="{releases_url}">{releases_url}</a></p>
-  tags: [TAZ, Traffic Analysis Zones, TDM, Travel Demand Model, Wasatch Front, WFRC, MAG, Transportation, Utah]
+  tags: [TAZ, Transportation Analysis Zones, Traffic Analysis Zones, TDM, Travel Demand Model, Wasatch Front, WFRC, MAG, Transportation, Utah]
   access_information: null   # todo: credits, e.g. "Wasatch Front Regional Council; Mountainland Association of Governments"
   license_info: null         # todo: terms of use / license text
 
@@ -44,24 +45,24 @@ fields:
   # --- identifiers -------------------------------------------------------
   TAZID:
     alias: TAZ ID
-    description: Traffic Analysis Zone ID; unique for each zone in this version (1 to 3,562).
+    description: Transportation Analysis Zone ID; unique for each zone in this version (1 to 3,562).
     value_type: uniqueIdentifier
     status: verified
   TAZID_V911:
-    alias: TAZ ID (v9.1.1)
-    description: ID of the corresponding zone in the v9.1.1 TAZ numbering. Repeated where a former zone was split.
+    alias: TAZ ID (v9.1)
+    description: ID of the corresponding zone in the v9.1.0 TAZ release (used by model v9.1.x). Repeated where a v9.1 zone was split.
     value_type: uniqueIdentifier
-    status: draft   # confirm the version name (v9.1.1 vs the v9.1.0 release); 26 IDs repeat
+    status: verified   # equals the best-overlapping v9.1.0 TAZID for 99.6% of zones (rest are re-drawn splits); 26 IDs repeat
   TAZID_V832:
     alias: TAZ ID (v8.3.2)
-    description: ID of the corresponding zone in the v8.3.2 TAZ numbering; 0 where the zone has no v8.3.2 match.
+    description: ID of the corresponding zone in the v8.3.2 TAZ release; 0 where the zone lies outside the v8.3.2 TAZ area.
     value_type: uniqueIdentifier
-    status: draft   # 118 zones have 0
+    status: verified   # equals the best-overlapping v8.3.2 TAZID for 99.0% of nonzero zones; zones with 0 do not overlap v8.3.2 TAZ
   SORT:
-    alias: Sort Order
-    description: null
+    alias: Sort Order (deprecated)
+    description: Deprecated; no longer used.
     value_type: orderedOrRanked
-    status: todo    # 28 values repeat; what is it sorted by?
+    status: deprecated
   CO_IDX:
     alias: County Zone Index
     description: Sequence number of the zone within its county, starting at 1 in each county.
@@ -74,9 +75,11 @@ fields:
     status: verified
   SUBAREAID:
     alias: Subarea ID
-    description: null
+    description: Modeling subarea within the Utah Statewide Model; 1 = Wasatch Front, 0 = statewide model areas not in another subarea.
     value_type: typeOrCategory
-    status: todo    # every zone is 1
+    domain:
+      codes: {0: Not in a subarea, 1: Wasatch Front}
+    status: verified   # every zone in this layer is 1 (Wasatch Front)
 
   # --- area ---------------------------------------------------------------
   ACRES:
@@ -88,7 +91,7 @@ fields:
     alias: Developable Acres
     description: Developable land area of the zone in acres.
     value_type: measurement
-    status: draft      # always <= ACRES; confirm the definition of "developable"
+    status: verified
   DEVPBLEPCT:
     alias: Developable Share
     description: Developable share of the zone's area, as a fraction from 0 to 1 (DEVACRES / ACRES).
@@ -96,30 +99,30 @@ fields:
     status: verified
   MARGINAL:
     alias: Marginal Zone
-    description: null
+    description: Marginal (mountainous) zone flag; fringe mountain and lake areas that are not urban, mostly outside the Real Estate Market Model (REMM) land use model region.
     value_type: binary
     domain:
-      codes: {0: todo, 1: todo}
-    status: todo       # 73 zones are 1
+      codes: {0: 'No', 1: 'Yes'}
+    status: verified   # TDM-INP-Roadway-Capacity README: "MARGINAL (mountainous-zone) flag". 65 of 73 have REMM = 0.
 
   # --- centroid ------------------------------------------------------------
   X:
     alias: Centroid X
-    description: X coordinate of the zone centroid used by the model, NAD83 / UTM zone 12N (meters).
+    description: X coordinate of the zone centroid used by the model, NAD83 / UTM zone 12N (meters). Usually the geometric centroid; some are manually moved to an activity center within the zone.
     value_type: coordinate
-    status: draft      # equals the polygon centroid for 96% of zones
+    status: verified
   Y:
     alias: Centroid Y
-    description: Y coordinate of the zone centroid used by the model, NAD83 / UTM zone 12N (meters).
+    description: Y coordinate of the zone centroid used by the model, NAD83 / UTM zone 12N (meters). Usually the geometric centroid; some are manually moved to an activity center within the zone.
     value_type: coordinate
-    status: draft
+    status: verified
   ADJ_XY:
     alias: Centroid Adjusted
-    description: null
+    description: Whether X and Y were manually adjusted from the geometric centroid (1 = adjusted). Not every adjusted centroid is flagged.
     value_type: binary
     domain:
-      codes: {0: todo, 1: todo}
-    status: todo       # 11 zones are 1; 136 other zones also have X/Y away from the centroid with ADJ_XY = 0
+      codes: {0: 'No', 1: 'Yes'}
+    status: draft      # no written definition found. Data agrees: all 11 flagged zones have X/Y away from the centroid, but so do 136 unflagged zones.
 
   # --- geography --------------------------------------------------------------
   CO_FIPS:
@@ -136,14 +139,14 @@ fields:
     status: verified
   CITY_FIPS:
     alias: City FIPS
-    description: City FIPS code; 0 for areas outside an incorporated city.
+    description: U.S. Census place FIPS code of the city (5 digits, without the state code); 0 for areas outside an incorporated city.
     value_type: typeOrCategory
-    status: draft      # no domain: code 0 has 28 different names
+    status: verified   # e.g. Salt Lake City 67000, Provo 62470, Ogden 55980; kept consistent with CITY_NAME (wftdm-docs v9.0.1). No domain: code 0 has 28 names.
   CITY_UGRC:
     alias: City Code (UGRC)
-    description: City abbreviation used by the Utah Geospatial Resource Center (UGRC); blank outside incorporated cities.
+    description: City abbreviation used by the Utah Geospatial Resource Center (UGRC); blank for most areas outside incorporated cities.
     value_type: typeOrCategory
-    status: draft
+    status: verified   # kept consistent with CITY_NAME (wftdm-docs v9.0.1); used by the model network processor
   CITY_NAME:
     alias: City
     description: City name, or a place or area name outside incorporated cities.
@@ -151,7 +154,7 @@ fields:
     status: verified
   CITYGRP:
     alias: City Group
-    description: City group, a geographic grouping of cities.
+    description: City group, a geographic grouping of cities; also corresponds to the WFRC planning subregions (workshop areas).
     value_type: typeOrCategory
     status: verified   # wftdm-docs v9.1.0 input updates
   PLANAREA:
@@ -201,7 +204,7 @@ fields:
     alias: Small District
     description: Small district.
     value_type: typeOrCategory
-    status: verified   # no domain: labels would only repeat "Small District N"
+    status: verified   # no domain: the name is the number ("Small District N")
   DSML_NAME:
     alias: Small District Name
     description: Small district name.
@@ -211,48 +214,48 @@ fields:
   # --- model inputs ------------------------------------------------------------
   CBD:
     alias: Central Business District
-    description: Whether the zone is in the central business district (CBD).
+    description: Whether the zone is in the Salt Lake City central business district (CBD).
     value_type: binary
     domain:
       codes: {0: Not CBD, 1: CBD}
-    status: draft      # all 78 CBD zones are in Salt Lake City
+    status: verified   # WF-TDM-Official-Releases 2_ModelScripts/2_TripGen/1_TripGen.s uses CBD = 1 (Salt Lake County) to adjust shopping attractions; all 78 are in Salt Lake City
   TERMTIME:
-    alias: Terminal Time (min)
-    description: Terminal time in minutes, added to trips starting or ending in the zone.
+    alias: Terminal Time Override (min)
+    description: Terminal time in minutes (out-of-vehicle time at each end of an auto trip). When above 0 it replaces the model's value from area type (1 to 3 minutes); 0 = no override.
     value_type: measurement
-    status: draft      # values 0, 3, 5, 7; confirm meaning and units
+    status: verified   # WF-TDM-Official-Releases 2_ModelScripts/0_InputProcessing/b_SEProcessing/2_UrbanizationTermTime.s and 4_ModeChoice/03_Skim_auto.s
   PRKCSTPERM:
-    alias: Parking Cost, Long-Term
-    description: null
+    alias: Parking Cost Permanent, Long-Term
+    description: Long-term (permanent) parking cost in dollars per typical workday (usually a monthly cost divided by the number of working days); used for home-based work and college trips.
     value_type: currency
-    status: todo       # units (dollars per day? per hour?) and base year
+    status: verified   # WF-TDM-Official-Releases 2_ModelScripts/4_ModeChoice: dollars, converted to cents, halved for each one-way trip (HBW, HBC)
   PRKCSTTEMP:
-    alias: Parking Cost, Short-Term
-    description: null
+    alias: Parking Cost Temporary, Short-Term
+    description: Short-term (temporary) parking cost in dollars per visit (round trip); used for home-based other and non-home-based trips.
     value_type: currency
-    status: todo
+    status: verified   # WF-TDM-Official-Releases 2_ModelScripts/4_ModeChoice: dollars, converted to cents, halved for each one-way trip (HBO, NHB)
   WALK100:
-    alias: Walkability
-    description: null
-    value_type: measurement
-    status: todo       # 25 zones are 100, others 0
+    alias: Transit Walk Override (%)
+    description: Manual override of the percent of the zone within walking distance of transit. When above 0 it replaces the model's calculated value; 0 = no override.
+    value_type: percentageOrRatio
+    status: verified   # WF-TDM-Official-Releases 2_ModelScripts/_Python/ip_UpdateNetwork_WalkBuffers.py: WalkPct = WALK100 where WALK100 > 0
   ECOEDPASS:
     alias: Eco/Ed Pass Year
-    description: Year from which trips in the zone receive the Eco/Ed Pass transit fare discount; 0 for none.
+    description: Year from which trips in the zone receive the Eco Pass (low-income) or Ed Pass (student) transit fare discount; 0 for none.
     value_type: typeOrCategory
-    status: draft      # used as EcoEdPassZones in the model control center; values 2000, 2003, 2005, 2018
+    status: verified   # used as EcoEdPassZones in the model control center
   FREEFARE:
     alias: Free Fare Zone Year
-    description: Year from which the zone is in the transit free fare zone; 0 for none.
+    description: Year from which the zone is in the downtown Salt Lake City transit free fare zone; 0 for none.
     value_type: typeOrCategory
-    status: draft      # used as FreeFareZones in the model control center; 37 Salt Lake City zones are 2000
+    status: verified   # used as FreeFareZones in the model control center; 37 Salt Lake City zones are 2000
   REMM:
     alias: In REMM Area
-    description: Whether the zone is in the Real Estate Market Model (REMM) area.
+    description: Whether the zone is in the Real Estate Market Model (REMM) land use model area. Box Elder County is outside REMM.
     value_type: binary
     domain:
       codes: {0: Outside REMM area, 1: In REMM area}
-    status: draft      # 3,311 zones are 1
+    status: verified   # REMM = 0 also for 108 zones outside Box Elder (65 of them marginal)
 
   # --- geometry ---------------------------------------------------------------
   Shape_Leng:
