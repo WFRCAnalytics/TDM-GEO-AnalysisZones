@@ -86,12 +86,12 @@ fields:
     alias: Total Acres
     description: Total area of the zone in acres.
     value_type: measurement
-    status: draft      # not recalculated for the 13 TAZ fitted to county lines (off by up to 115 acres); revisit for the final release
+    status: verified   # recalculated from the shapes (TDM-INP-Microzones 913f42a7); matches the polygon area for every zone
   DEVACRES:
     alias: Developable Acres
-    description: Developable land area of the zone in acres.
+    description: Developable land area of the zone in acres, from the developable part of the environmental constraints layer; 0 for zones marked undevelopable.
     value_type: measurement
-    status: verified
+    status: verified   # TDM-INP-Microzones 913f42a7: DEVLPBLE = 1 part of env_constraints; 0 in TAZ holding an undevelopable point (rule of Update-TAZ.ipynb, WF-TDM-Development)
   DEVPBLEPCT:
     alias: Developable Share
     description: Developable share of the zone's area, as a fraction from 0 to 1 (DEVACRES / ACRES).
@@ -108,21 +108,21 @@ fields:
   # --- centroid ------------------------------------------------------------
   X:
     alias: Centroid X
-    description: X coordinate of the zone centroid used by the model, NAD83 / UTM zone 12N (meters). Usually the geometric centroid; some are manually moved to an activity center within the zone.
+    description: X coordinate of the zone centroid used by the model, NAD83 / UTM zone 12N (meters). The geometric centroid, except where ADJ_XY = 1 (placed by hand at an activity center within the zone).
     value_type: coordinate
-    status: draft      # centroids carried over from the previous TAZ version; may change in the final release
+    status: verified   # TDM-INP-Microzones 913f42a7: centroid where ADJ_XY = 0; ADJ_XY = 1 kept. Every X/Y lies inside its own TAZ.
   Y:
     alias: Centroid Y
-    description: Y coordinate of the zone centroid used by the model, NAD83 / UTM zone 12N (meters). Usually the geometric centroid; some are manually moved to an activity center within the zone.
+    description: Y coordinate of the zone centroid used by the model, NAD83 / UTM zone 12N (meters). The geometric centroid, except where ADJ_XY = 1 (placed by hand at an activity center within the zone).
     value_type: coordinate
-    status: draft      # centroids carried over from the previous TAZ version; may change in the final release
+    status: verified   # TDM-INP-Microzones 913f42a7: centroid where ADJ_XY = 0; ADJ_XY = 1 kept. Every X/Y lies inside its own TAZ.
   ADJ_XY:
     alias: Centroid Adjusted
-    description: Whether X and Y were manually adjusted from the geometric centroid (1 = adjusted). Not every adjusted centroid is flagged.
+    description: Whether X and Y were placed by hand instead of using the geometric centroid (1 = placed by hand).
     value_type: binary
     domain:
       codes: {0: 'No', 1: 'Yes'}
-    status: draft      # carried over from the previous TAZ version; may change in the final release. All 11 flagged zones have X/Y away from the centroid, but so do 136 unflagged zones.
+    status: verified   # TDM-INP-Microzones 913f42a7: X/Y equals the centroid for every ADJ_XY = 0 zone; the 11 ADJ_XY = 1 points are kept
 
   # --- geography --------------------------------------------------------------
   CO_FIPS:

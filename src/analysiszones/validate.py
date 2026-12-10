@@ -24,9 +24,9 @@ from shapely.geometry import Polygon
 
 # ── Configuration ─────────────────────────────────────────────────────────────
 EXPECTED_CRS = "EPSG:26912"   # NAD83 UTM Zone 12N — standard for Wasatch Front
-ID_FIELD = {"taz": "TAZID", "maz": "MAZID"}
+ID_FIELD = {"taz": "TAZID", "maz": "maz_id"}
 # MAZ also carries TAZID (parent zone), which is intentionally NOT unique there.
-REQUIRED_FIELDS = {"taz": ["TAZID"], "maz": ["MAZID", "TAZID"]}
+REQUIRED_FIELDS = {"taz": ["TAZID"], "maz": ["maz_id", "TAZID"]}
 OVERLAP_TOL_M2 = 0.01         # overlaps below this are treated as numeric noise
 GAP_TOL_M2 = 0.01             # gaps below this are treated as numeric noise
 NEST_TOL_M2 = 0.01            # MAZ/TAZ boundary mismatch below this is numeric noise
@@ -169,7 +169,7 @@ def _check_maz_vs_taz(
         errors.append(f"{len(empty)} TAZs have no MAZ: {_fmt(empty)}")
 
     mg = maz.geometry.make_valid().reset_index(drop=True)
-    maz_ids = maz["MAZID"].reset_index(drop=True)
+    maz_ids = maz[ID_FIELD["maz"]].reset_index(drop=True)
     tg = taz.set_index("TAZID").geometry.make_valid()
 
     # 1) MAZ area falling outside its parent TAZ.

@@ -6,6 +6,29 @@ carry a `-betaN` suffix (e.g., `v10.0.0-beta3`).
 
 ## [Unreleased]
 
+## [v10.0.0-beta6] - 2026-12-10
+### Changed
+- **Breaking: the MAZ ID column `MAZID` is renamed `maz_id`** (in the shapefile and
+  on ArcGIS Online). Values, shapes and the `TAZID` column are unchanged. Update
+  scripts, maps and queries that use `MAZID`.
+- TAZ attributes recalculated from the shapes (geometry unchanged). Source:
+  WFRCAnalytics/TDM-INP-Microzones `output/` (46bd22cb).
+  - `ACRES`, `Shape_Leng`, `Shape_Area` from the shapes (changes the 13 TAZ fitted to
+    county lines in beta5).
+  - `X`/`Y` set to the geometric centroid where `ADJ_XY` = 0; the 11 hand-placed
+    `ADJ_XY` = 1 centroids are kept. 145 centroids moved, by up to 901 m.
+  - `DEVACRES` from the developable part of the environmental constraints, and 0 in
+    TAZ marked undevelopable; `DEVPBLEPCT` = `DEVACRES` / `ACRES`. Changed in 18
+    TAZ (total 1,448,655 → 1,344,064 acres); 6 TAZ now have 0.
+- `validate.py` and `metadata/maz.yml` use `maz_id`; `ACRES`, `X`, `Y` and `ADJ_XY`
+  descriptions updated in `metadata/taz.yml`.
+### Fixed
+- Resolves the beta5 known issue of `ACRES`, `DEVACRES`, `DEVPBLEPCT`, `X` and `Y`
+  not matching the 13 moved TAZ.
+### Known issues
+- Zero-width spikes in 604 MAZ and 7 TAZ remain (to be fixed before the final
+  release).
+
 ## [v10.0.0-beta5] - 2026-12-08
 ### Added
 - ArcGIS Online metadata from `metadata/taz.yml` and `metadata/maz.yml`: item

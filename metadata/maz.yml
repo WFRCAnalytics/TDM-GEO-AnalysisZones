@@ -15,7 +15,7 @@ item:
       <li>14,332 zones; each MAZ is a single polygon with no gaps or overlaps.</li>
       <li>Every MAZ lies exactly within one TAZ (field TAZID), and TAZ lie within their
         county: county &gt; TAZ &gt; MAZ.</li>
-      <li>Built from the WFRC and MAG MAZ; MAZID values may change between pre-releases.</li>
+      <li>Built from the WFRC and MAG MAZ; maz_id values may change between pre-releases.</li>
       <li>Coordinate system of the source data: NAD83 / UTM zone 12N (EPSG:26912).</li>
     </ul>
     <p>Release history, change log and downloadable shapefiles:
@@ -25,7 +25,7 @@ item:
   license_info: null         # todo: terms of use / license text
 
 fields:
-  MAZID:
+  maz_id:
     alias: MAZ ID
     description: Micro-Analysis Zone ID; unique for each zone in this version (1 to 14,332), numbered TAZ by TAZ.
     value_type: uniqueIdentifier
